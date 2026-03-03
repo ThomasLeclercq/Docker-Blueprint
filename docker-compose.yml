@@ -1,0 +1,49 @@
+services:
+  db:
+    image: postgres:16
+    container_name: ledger-database
+    restart: unless-stopped
+    environment:
+      - POSTGRES_USER=${POSTGRES_USER}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+      - POSTGRES_DB=${POSTGRES_DB}
+    ports: 
+      - "5432:5432"
+    volumes: 
+      - pgdata:/var/lib/postgresql/data
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: ledger-backend
+    restart: unless-stopped
+    environment:
+      - URLS=http://0.0.0.0:8080
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ConnectionStrings_Default=Host=$${DB_HOST};Port=$${DB_PORT};Database=$${$DB_NAME};Username=$${DB_USER};Password=$${DB_PASSWORD}
+    ports: 
+      - "8080:8080"
+    volumes:
+      - ./backend:/src
+    depends_on:
+      - db
+
+  frontend:
+    build: 
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: ledger-frontend
+    restart: unless-stopped
+    environment:
+      - CHOKIDAR_USEPOLLING=true
+    ports: 
+      - "4200:4200"
+    volumes:
+      - ./frontend:/workspace
+    depends_on:
+      - backend
+
+volumes:
+  pgdata:
+    
